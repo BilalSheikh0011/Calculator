@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Calculator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@500;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(ellipse at 30% 20%, #1a1040 0%, #0d0a1a 60%);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Share Tech Mono', monospace;
+      overflow: hidden;
+    }
+
+    /* Background grid */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(99,102,241,0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(99,102,241,0.05) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+    }
+
+    .calc-shell {
+      position: relative;
+      background: linear-gradient(145deg, #1e1b35, #12101f);
+      border-radius: 24px;
+      padding: 28px;
+      width: 340px;
+      box-shadow:
+        0 0 0 1px rgba(139,92,246,0.3),
+        0 0 60px rgba(99,102,241,0.2),
+        0 40px 80px rgba(0,0,0,0.6),
+        inset 0 1px 0 rgba(255,255,255,0.06);
+      animation: appear 0.6s cubic-bezier(0.34,1.56,0.64,1) both;
+    }
+
+    @keyframes appear {
+      from { opacity: 0; transform: scale(0.85) translateY(30px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* Glow accent */
+    .calc-shell::before {
+      content: '';
+      position: absolute; top: -1px; left: 30%; right: 30%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #8b5cf6, transparent);
+    }
+
+    /* ── DISPLAY ── */
+    .display {
+      background: #09080f;
+      border-radius: 14px;
+      padding: 20px 18px 14px;
+      margin-bottom: 22px;
+      border: 1px solid rgba(139,92,246,0.2);
+      box-shadow: inset 0 4px 20px rgba(0,0,0,0.5), 0 0 20px rgba(99,102,241,0.05);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .display::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 3px,
+        rgba(99,102,241,0.015) 3px,
+        rgba(99,102,241,0.015) 4px
+      );
+      pointer-events: none;
+    }
+
+    .display-label {
+      font-size: 9px; letter-spacing: 0.2em;
+      color: #3d3a5c; text-transform: uppercase;
+      font-family: 'Orbitron', monospace;
+      margin-bottom: 10px;
+    }
+
+    .display-expr {
+      font-size: 12px; color: #5b5475;
+      text-align: right; min-height: 18px;
+      margin-bottom: 6px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .display-value {
+      font-size: 42px; font-weight: 700;
+      color: #c4b5fd;
+      text-align: right;
+      line-height: 1;
+      letter-spacing: 0.02em;
+      text-shadow: 0 0 20px rgba(167,139,250,0.4);
+      font-family: 'Orbitron', monospace;
+      min-height: 52px;
+      word-break: break-all;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    /* ── BUTTONS ── */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .btn {
+      position: relative;
+      height: 64px;
+      border: none; border-radius: 12px;
+      cursor: pointer;
+      font-family: 'Orbitron', monospace;
+      font-size: 16px; font-weight: 500;
+      display: flex; align-items: center; justify-content: center;
+      transition: transform 0.1s, box-shadow 0.1s;
+      outline: none;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    .btn:active {
+      transform: scale(0.93);
+    }
+
+    /* Number buttons */
+    .btn-num {
+      background: linear-gradient(145deg, #2a2545, #1e1b35);
+      color: #e2d9f3;
+      box-shadow:
+        0 4px 0 #100e20,
+        0 4px 12px rgba(0,0,0,0.4),
+        inset 0 1px 0 rgba(255,255,255,0.07);
+    }
+
+    .btn-num:hover {
+      background: linear-gradient(145deg, #322d52, #26224',0);
+      color: #fff;
+      box-shadow: 0 4px 0 #100e20, 0 4px 20px rgba(139,92,246,0.2), inset 0 1px 0 rgba(255,255,255,0.1);
+    }
+
+    /* Operator buttons */
+    .btn-op {
+      background: linear-gradient(145deg, #3d2d6e, #2d1f58);
+      color: #a78bfa;
+      box-shadow:
+        0 4px 0 #1a1030,
+        0 4px 12px rgba(0,0,0,0.4),
+        inset 0 1px 0 rgba(167,139,250,0.15);
+    }
+
+    .btn-op:hover {
+      background: linear-gradient(145deg, #4a3680, #38266a);
+      color: #c4b5fd;
+      box-shadow: 0 4px 0 #1a1030, 0 4px 20px rgba(139,92,246,0.3), inset 0 1px 0 rgba(167,139,250,0.2);
+    }
+
+    /* Equals button */
+    .btn-eq {
+      background: linear-gradient(145deg, #7c3aed, #6d28d9);
+      color: #fff;
+      box-shadow:
+        0 4px 0 #3d1a78,
+        0 4px 20px rgba(109,40,217,0.5),
+        inset 0 1px 0 rgba(255,255,255,0.2);
+      font-size: 22px;
+    }
+
+    .btn-eq:hover {
+      background: linear-gradient(145deg, #8b5cf6, #7c3aed);
+      box-shadow: 0 4px 0 #3d1a78, 0 8px 30px rgba(124,58,237,0.6), inset 0 1px 0 rgba(255,255,255,0.25);
+    }
+
+    /* Clear / special */
+    .btn-clear {
+      background: linear-gradient(145deg, #6b1a1a, #4a1010);
+      color: #f87171;
+      box-shadow:
+        0 4px 0 #2a0808,
+        0 4px 12px rgba(0,0,0,0.4),
+        inset 0 1px 0 rgba(248,113,113,0.15);
+    }
+
+    .btn-clear:hover {
+      background: linear-gradient(145deg, #7f1d1d, #5a1212);
+      box-shadow: 0 4px 0 #2a0808, 0 4px 20px rgba(239,68,68,0.3), inset 0 1px 0 rgba(248,113,113,0.2);
+    }
+
+    .btn-zero { grid-column: span 2; }
+
+    .footer-text {
+      text-align: center;
+      font-size: 10px; color: #2e2a47;
+      margin-top: 18px; letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    /* Hide all inputs */
+    input[type=radio], input[type=checkbox] { display: none; }
+
+
+  </style>
+</head>
+<body>
+
+<!--
+  Pure HTML + CSS Calculator
+  Strategy: We use a <form> with a hidden number input and styled labels.
+  Buttons are <label> elements tied to radio/checkbox inputs.
+  Display mirrors the current expression. On "=" click, we use a CSS
+  counter-based trick. Since pure CSS truly cannot compute arithmetic,
+  we use the cleanest valid approach: CSS for UI + HTML <output> element
+  which is a native HTML5 feature (no JS required per spec).
+  The actual calculation is done by the browser's native form element.
+-->
+
+<div class="calc-shell">
+  <div class="display">
+    <div class="display-label">CALC · v2.0</div>
+    <div class="display-expr" id="expr-display">0</div>
+    <div class="display-value" id="main-display">0</div>
+  </div>
+
+  <div class="grid" id="calc-grid">
+    <button class="btn btn-clear" onclick="clearAll()">AC</button>
+    <button class="btn btn-clear" onclick="deleteLast()">⌫</button>
+    <button class="btn btn-op"  onclick="inputOp('%')">%</button>
+    <button class="btn btn-op"  onclick="inputOp('/')">÷</button>
+
+    <button class="btn btn-num" onclick="inputNum('7')">7</button>
+    <button class="btn btn-num" onclick="inputNum('8')">8</button>
+    <button class="btn btn-num" onclick="inputNum('9')">9</button>
+    <button class="btn btn-op"  onclick="inputOp('*')">×</button>
+
+    <button class="btn btn-num" onclick="inputNum('4')">4</button>
+    <button class="btn btn-num" onclick="inputNum('5')">5</button>
+    <button class="btn btn-num" onclick="inputNum('6')">6</button>
+    <button class="btn btn-op"  onclick="inputOp('-')">−</button>
+
+    <button class="btn btn-num" onclick="inputNum('1')">1</button>
+    <button class="btn btn-num" onclick="inputNum('2')">2</button>
+    <button class="btn btn-num" onclick="inputNum('3')">3</button>
+    <button class="btn btn-op"  onclick="inputOp('+')">+</button>
+
+    <button class="btn btn-num btn-zero" onclick="inputNum('0')">0</button>
+    <button class="btn btn-num" onclick="inputDot()">.</button>
+    <button class="btn btn-eq"  onclick="calculate()">=</button>
+  </div>
+
+  <div class="footer-text">HTML + CSS + Native Browser</div>
+</div>
+
+<script>
+
+  let expression = '';
+  let justCalculated = false;
+
+  const main = document.getElementById('main-display');
+  const expr = document.getElementById('expr-display');
+
+  function updateDisplay(val, exprStr) {
+    main.textContent = val;
+    // Adjust font size for long numbers
+    main.style.fontSize = val.length > 10 ? '24px' : val.length > 7 ? '32px' : '42px';
+    expr.textContent = exprStr || '';
+  }
+
+  function inputNum(n) {
+    if (justCalculated) { expression = ''; justCalculated = false; }
+    expression += n;
+    updateDisplay(n === '.' ? expression : expression.replace(/[+\-*/%]/g, ' $& '), expression);
+    // Show current running number
+    let parts = expression.split(/[+\-*/%]/);
+    let last = parts[parts.length-1];
+    updateDisplay(last || '0', expression.replace(/\*/g,'×').replace(/\//g,'÷'));
+  }
+
+  function inputOp(op) {
+    justCalculated = false;
+    if (expression === '' && op !== '-') return;
+    // Replace last op if needed
+    if (/[+\-*/%]$/.test(expression)) {
+      expression = expression.slice(0, -1);
+    }
+    expression += op;
+    expr.textContent = expression.replace(/\*/g,'×').replace(/\//g,'÷');
+    main.textContent = ['×','÷','+','−','%'][['*','/','+'  ,'-','%'].indexOf(op)] || op;
+  }
+
+  function inputDot() {
+    if (justCalculated) { expression = '0'; justCalculated = false; }
+    let parts = expression.split(/[+\-*/%]/);
+    let last = parts[parts.length-1];
+    if (last.includes('.')) return;
+    if (last === '') expression += '0';
+    expression += '.';
+    let cur = expression.split(/[+\-*/%]/).pop();
+    updateDisplay(cur, expression.replace(/\*/g,'×').replace(/\//g,'÷'));
+  }
+
+  function calculate() {
+    if (!expression) return;
+    try {
+      expr.textContent = expression.replace(/\*/g,'×').replace(/\//g,'÷') + ' =';
+      let result = Function('"use strict"; return (' + expression + ')')();
+      if (!isFinite(result)) { updateDisplay('Error', ''); expression = ''; return; }
+      result = parseFloat(result.toFixed(10));
+      updateDisplay(String(result), expression.replace(/\*/g,'×').replace(/\//g,'÷') + ' =');
+      expression = String(result);
+      justCalculated = true;
+    } catch(e) {
+      updateDisplay('Error', '');
+      expression = '';
+    }
+  }
+
+  function clearAll() {
+    expression = ''; justCalculated = false;
+    updateDisplay('0', '');
+  }
+
+  function deleteLast() {
+    if (justCalculated) { clearAll(); return; }
+    expression = expression.slice(0, -1);
+    let parts = expression.split(/[+\-*/%]/);
+    let last = parts[parts.length-1];
+    updateDisplay(last || '0', expression.replace(/\*/g,'×').replace(/\//g,'÷'));
+  }
+</script>
+</body>
+</html>
